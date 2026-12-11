@@ -645,6 +645,9 @@ class MainActivity : Activity() {
                     val csvText = contentResolver.openInputStream(data.data!!)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
                         ?: throw IllegalStateException("فایل CSV قابل خواندن نیست")
                     val lines = csvText.removePrefix("\uFEFF").split(Regex("\\r?\\n")).filter { it.isNotBlank() }
+                    if (lines.size < 2) throw IllegalArgumentException("فایل CSV سابقه‌ای برای انتقال ندارد")
+                    val header = parseCsvLine(lines.first()).map { it.trim() }
+                    val currentFormat = header.firstOrNull() == "کد لجستیک"
                     var imported = 0
                     db.writableDatabase.beginTransaction()
                     try {
@@ -652,18 +655,35 @@ class MainActivity : Activity() {
                             val row = parseCsvLine(line)
                             if (row.size < 7) continue
                             val values = ContentValues().apply {
-                                put("date", row.getOrElse(0) { "" })
-                                put("fullname", row.getOrElse(1) { "" })
-                                put("phone", row.getOrElse(2) { "" })
-                                put("referrer", row.getOrElse(3) { "" })
-                                put("initial_weight", row.getOrElse(4) { "" })
-                                put("weight", row.getOrElse(4) { "" })
-                                put("product_type", row.getOrElse(5) { "" })
-                                put("loadtype", row.getOrElse(5) { "" })
-                                put("product_kil", row.getOrElse(6) { "" })
-                                put("kilometer", row.getOrElse(6) { "" })
-                                put("price", row.getOrElse(7) { "" })
-                                put("description", if (row.getOrElse(3) { "" }.isBlank()) "" else "معرف قبلی: " + row[3])
+                                if (currentFormat) {
+                                    // نسخه ۲ قبلی: ستون‌ها را بر اساس ترتیب واقعی خروجی همان نسخه می‌خوانیم.
+                                    put("logistic_code", row.getOrElse(0) { "" })
+                                    put("date", row.getOrElse(1) { "" })
+                                    put("fullname", row.getOrElse(2) { "" })
+                                    put("initial_weight", row.getOrElse(3) { "" })
+                                    put("weight", row.getOrElse(3) { "" })
+                                    put("warehouse_weight", row.getOrElse(4) { "" })
+                                    put("product_type", row.getOrElse(5) { "" })
+                                    put("loadtype", row.getOrElse(5) { "" })
+                                    put("product_kil", row.getOrElse(6) { "" })
+                                    put("kilometer", row.getOrElse(6) { "" })
+                                    put("phone", row.getOrElse(7) { "" })
+                                    put("description", row.getOrElse(8) { "" })
+                                } else {
+                                    // قالب قدیمی‌تر هشت‌ستونی
+                                    put("date", row.getOrElse(0) { "" })
+                                    put("fullname", row.getOrElse(1) { "" })
+                                    put("phone", row.getOrElse(2) { "" })
+                                    put("referrer", row.getOrElse(3) { "" })
+                                    put("initial_weight", row.getOrElse(4) { "" })
+                                    put("weight", row.getOrElse(4) { "" })
+                                    put("product_type", row.getOrElse(5) { "" })
+                                    put("loadtype", row.getOrElse(5) { "" })
+                                    put("product_kil", row.getOrElse(6) { "" })
+                                    put("kilometer", row.getOrElse(6) { "" })
+                                    put("price", row.getOrElse(7) { "" })
+                                    put("description", if (row.getOrElse(3) { "" }.isBlank()) "" else "معرف قبلی: " + row[3])
+                                }
                             }
                             if (values.getAsString("fullname").isNullOrBlank()) continue
                             db.writableDatabase.insert("records", null, values)
