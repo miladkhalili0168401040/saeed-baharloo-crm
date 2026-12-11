@@ -53,6 +53,8 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private var editingId: Long? = null
     private var pendingCsv = ""
+    // نگهداری صفحه‌های قبلی برای دکمه برگشت اندروید
+    private val screenHistory = java.util.ArrayDeque<View>()
     private val labels = listOf("کد لجستیک", "تاریخ", "نام و نام خانوادگی مشتری",
         "وزن اولیه محصول", "وزن موجودی انبار", "تیپ محصول", "کیل محصول",
         "شماره همراه", "توضیحات")
@@ -64,6 +66,16 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         db = DBHelper(this)
         home()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (screenHistory.isNotEmpty()) {
+            val previousScreen = screenHistory.removeLast()
+            setContentView(previousScreen)
+        } else {
+            super.onBackPressed()
+        }
     }
 
     private fun rounded(color: Int, radius: Float, stroke: Int = 0): GradientDrawable =
@@ -94,6 +106,12 @@ class MainActivity : Activity() {
     }
 
     private fun setup(title: String) {
+        val content = findViewById<android.view.ViewGroup>(android.R.id.content)
+        if (content.childCount > 0) {
+            val previousScreen = content.getChildAt(0)
+            content.removeView(previousScreen)
+            screenHistory.addLast(previousScreen)
+        }
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(14, 14, 14, 28)
@@ -251,6 +269,8 @@ class MainActivity : Activity() {
     }
 
     private fun home() {
+        // داشبورد نقطه شروع است؛ تاریخچه صفحات قبلی پاک می‌شود.
+        screenHistory.clear()
         setup("داشبورد کارگاه")
         val c=db.readableDatabase.rawQuery("SELECT COUNT(*), COALESCE(SUM(CAST(REPLACE(product_kil, ',', '.') AS REAL)),0) FROM records",null)
         var count=0; var kilos=0.0
