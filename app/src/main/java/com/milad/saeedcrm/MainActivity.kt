@@ -55,6 +55,7 @@ class MainActivity : Activity() {
     private var pendingCsv = ""
     // نگهداری صفحه‌های قبلی برای دکمه برگشت اندروید
     private val screenHistory = java.util.ArrayDeque<View>()
+    private var resetNavigationHistory = false
     private val labels = listOf("کد لجستیک", "تاریخ", "نام و نام خانوادگی مشتری",
         "وزن اولیه محصول", "وزن موجودی انبار", "تیپ محصول", "کیل محصول",
         "شماره همراه", "توضیحات")
@@ -110,8 +111,9 @@ class MainActivity : Activity() {
         if (content.childCount > 0) {
             val previousScreen = content.getChildAt(0)
             content.removeView(previousScreen)
-            screenHistory.addLast(previousScreen)
+            if (!resetNavigationHistory) screenHistory.addLast(previousScreen)
         }
+        resetNavigationHistory = false
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(14, 14, 14, 28)
@@ -271,6 +273,7 @@ class MainActivity : Activity() {
     private fun home() {
         // داشبورد نقطه شروع است؛ تاریخچه صفحات قبلی پاک می‌شود.
         screenHistory.clear()
+        resetNavigationHistory = true
         setup("داشبورد کارگاه")
         val c=db.readableDatabase.rawQuery("SELECT COUNT(*), COALESCE(SUM(CAST(REPLACE(product_kil, ',', '.') AS REAL)),0) FROM records",null)
         var count=0; var kilos=0.0
